@@ -1,17 +1,18 @@
 package com.mizi.no_smithing_template;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
 public class Config {
-    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
-    public static final ForgeConfigSpec SPEC;
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    static final ModConfigSpec SPEC;
 
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLACKLIST;
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST;
 
     static {
         BUILDER.push("General Settings");
@@ -27,7 +28,7 @@ public class Config {
 
     public static boolean isTemplateRequired(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        ResourceLocation rl = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation rl = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (rl == null) return false;
 
         List<? extends String> list = BLACKLIST.get();

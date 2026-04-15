@@ -1,13 +1,16 @@
 package com.mizi.no_smithing_template.mixin;
 
 import com.mizi.no_smithing_template.Config;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SmithingRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -24,8 +27,8 @@ import java.util.List;
 public abstract class SmithingMenuMixin extends ItemCombinerMenu {
 
     @Shadow @Final private Level level;
-    @Shadow @Final private List<SmithingRecipe> recipes;
-    @Shadow @Nullable private SmithingRecipe selectedRecipe;
+    @Shadow @Final private List<RecipeHolder<SmithingRecipe>> recipes;
+    @Shadow @Nullable private RecipeHolder<SmithingRecipe> selectedRecipe;
 
     @SuppressWarnings("ConstantConditions")
     public SmithingMenuMixin() {
@@ -36,8 +39,8 @@ public abstract class SmithingMenuMixin extends ItemCombinerMenu {
     protected void onCreateInputSlotDefinitions(CallbackInfoReturnable<ItemCombinerMenuSlotDefinition> cir) {
         cir.setReturnValue(ItemCombinerMenuSlotDefinition.create()
                 .withSlot(0, 8, 48, (stack) -> true)
-                .withSlot(1, 26, 48, (stack) -> this.recipes.stream().anyMatch((recipe) -> recipe.isBaseIngredient(stack)))
-                .withSlot(2, 44, 48, (stack) -> this.recipes.stream().anyMatch((recipe) -> recipe.isAdditionIngredient(stack)))
+                .withSlot(1, 26, 48, (stack) -> this.recipes.stream().anyMatch((recipe) -> recipe.value().isBaseIngredient(stack)))
+                .withSlot(2, 44, 48, (stack) -> this.recipes.stream().anyMatch((recipe) -> recipe.value().isAdditionIngredient(stack)))
                 .withResultSlot(3, 98, 48)
                 .build());
     }
@@ -61,10 +64,14 @@ public abstract class SmithingMenuMixin extends ItemCombinerMenu {
                 return;
             }
 
-            for (SmithingRecipe recipe : this.recipes) {
+            SmithingRecipeInput input = new SmithingRecipeInput(template, base, addition);
+            HolderLookup.Provider registries = this.level.registryAccess();
+
+            for (RecipeHolder<SmithingRecipe> recipeHolder : this.recipes) {
+                SmithingRecipe recipe = recipeHolder.value();
                 if (recipe.isBaseIngredient(base) && recipe.isAdditionIngredient(addition)) {
                     try {
-                        ItemStack resultStack = recipe.assemble(this.inputSlots, this.level.registryAccess());
+                        ItemStack resultStack = recipe.assemble(input, registries);
 
                         if (!resultStack.isEmpty() && resultStack.isItemEnabled(this.level.enabledFeatures())) {
 
@@ -72,8 +79,8 @@ public abstract class SmithingMenuMixin extends ItemCombinerMenu {
                                 return;
                             }
 
-                            this.selectedRecipe = recipe;
-                            this.resultSlots.setRecipeUsed(recipe);
+                            this.selectedRecipe = recipeHolder;
+                            this.resultSlots.setRecipeUsed(recipeHolder);
                             this.resultSlots.setItem(0, resultStack);
                             ci.cancel();
                             return;
